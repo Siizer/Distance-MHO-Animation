@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D3 SVG Animation</title>
+  <style>
+    *,
+    *::before,
+    *:after {
+      box-sizing: border-box;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-family: system-ui;
+      overflow-x: hidden;
+      padding: 0 2rem 2rem 2rem;
+    }
+
+    h1 {
+      text-align: center;
+      padding: 0;
+      margin: 0.625rem;
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    #chart {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      height: 37.5rem;
+    }
+
+    #zoom-button {
+      position: absolute;
+      top: 0.625rem;
+      right: 0.625rem;
+      padding: 0.625rem 1.25rem;
+      background-color: #007BFF;
+      color: white;
+      border: none;
+      border-radius: 0.3125em;
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+
+    #zoom-button:hover {
+      background-color: #0056b3;
+    }
+
+    @import url("https://fonts.googleapis.com/css2?family=Alegreya+Sans+SC:wght@800&display=swap");
+
+    /* Animation */
+
+    #menu {
+      width: 15.625rem;
+      height: 100%;
+      box-shadow: 0 0.0125wm 2.5em darkgrey;
+
+      /*  undo popover styles  */
+      border: none;
+      padding: 0;
+      margin: 0;
+      left: auto;
+
+      /*  animate  */
+      transition: translate 0.5s ease-out, display 0.5s ease-out allow-discrete,
+        overlay 0.5s ease-out allow-discrete;
+      translate: 15.625rem 0;
+
+      /*   &::backdrop {
+    opacity: 0;
+    background: rgba(0, 0, 0, 0.5);
+    transition: opacity 0.5s;
+  } */
+
+      &:popover-open {
+        translate: 0 0;
+
+        /* &::backdrop {
+      opacity: 1;
+    } */
+
+        @starting-style {
+          translate: 15.625rem 0;
+
+          /* &::backdrop {
+        opacity: 0;
+      } */
+        }
+      }
+    }
+
+    /* Other styles */
+
+    @property --col-2 {
+      syntax: "<color>";
+      inherits: false;
+      initial-value: #5f1dff;
+    }
+
+    @property --col-1 {
+      syntax: "<color>";
+      inherits: false;
+      initial-value: #ff20a3;
+    }
+
+    .menu-btn {
+      position: fixed;
+      top: 0;
+      right: 0;
+      background: none;
+      border: none;
+      filter: drop-shadow(0.125em 0.125em 0 #ff6dee);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: none;
+      border: none;
+      filter: grayscale(1) drop-shadow(0.125em 0.125em 0 #ff6dee);
+    }
+
+    ul {
+      display: grid;
+      gap: 1rem;
+      padding: 0;
+      margin: 3.5rem 0 0 2rem;
+    }
+
+    li {
+      list-style: none;
+    }
+
+    .sr-only:not(:focus):not(:active) {
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      height: 0.0625rem;
+      overflow: hidden;
+      position: absolute;
+      white-space: nowrap;
+      width: 0.0625rem;
+    }
+
+    code,
+    kbd {
+      background: lavender;
+      border: 0.0625em solid #7f1afc;
+      border-radius: 0.5rem;
+      padding: 0 0.25rem;
+    }
+
+    h1,
+    h2,
+    a {
+      font-family: "Alegreya Sans SC";
+      margin: 0;
+    }
+
+    h1,
+    a {
+      background: linear-gradient(45deg in oklch, var(--col-2), var(--col-1));
+      -webkit-text-fill-color: transparent;
+    }
+
+    a {
+      transition: --col-2 0.25s;
+
+      &:hover {
+        --col-2: var(--col-1);
+      }
+    }
+
+    h2 {
+      color: #7f1afc;
+    }
+
+    p {
+      max-width: 40ch;
+      line-height: 1.5;
+      font-size: 1.25rem;
+    }
+
+
+    .startingText {
+      position: absolute;
+      left: 10%;
+      top: 5rem;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="main">
+    <h1>Some Text</h1>
+    <div id="chart"></div>
+  </div>
+  <button class="menu-btn" popovertarget="menu">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/b/b2/Hamburger_icon.svg" alt="">
+    <span class="sr-only">Open menu</span>
+  </button>
+
+  <nav popover id="menu">
+    <button class="close-btn" popovertarget="menu" popovertargetaction="hide">
+      <span aria-hidden="true">❌</span>
+      <span class="sr-only">Close menu</span>
+    </button>
+    <ul>
+      <li><a href="#">Typography</a></li>
+      <li><a href="#">Foundations</a></li>
+      <li><a href="#">Color</a></li>
+      <li><a href="#">Interactions</a></li>
+      <li><a href="#">Components</a></li>
+      <li><a href="#">Responsive</a></li>
+    </ul>
+  </nav>
+  <div class="startingText" style="display:none;">
+    <h1>JS-Free hamburger menu demo</h1>
+    <h2>With the Popover API</h2>
+    <p>Click open the hamburger menu to see a demo of JavaScript-free interaction handling! By using the
+      <code>popover</code> attribute, you can allow the browser to handle the keyboard management (including navigation
+      via <kbd>esc</kbd>, <kbd>spacebar</kbd>, and <kbd>enter</kbd>), optional light-dismiss (clicking outside the
+      boundaries of the popover), and click handlers such as on the open and close buttons. Note: I removed the backdrop
+      styling because popover doesn't inert the page so it might be confusing.
+    </p>
+  </div>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script>
+    // The container that includes "chart"
+    const main = document.querySelector('.main');
+    const chart = document.getElementById('chart');
+
+    // Compute overall container dims
+    const totalWidth = main.clientWidth,
+      totalHeight = main.clientHeight;
+
+    // We define margins inside the SVG
+    const margin = { top: 20, right: 50, bottom: 50, left: 50 };
+    const innerWidth = totalWidth - margin.left - margin.right,
+      innerHeight = totalHeight - margin.top - margin.bottom;
+
+    // Create SVG, remove display:none so it is visible
+    const svg = d3.select("#chart").append("svg")
+      .attr("id", "animationArea")
+      .attr("width", innerWidth)
+      .attr("height", innerHeight)
+      .attr('id', 'animationArea')
+      .attr('display', 'block');
+
+    const g = svg.append('g')
+      .attr('transform', `translate(${margin.left},${margin.top})`);
+
+    // Let's define an origin near the bottom-left within the group
+    // so that (cx, cy) is near the bottom of the visible area.
+    const cx = 60;               // "left offset"
+    const cy = innerHeight - 60; // "bottom offset"
+
+    // Define markers
+    svg.append("defs").append("marker")
+      .attr("id", "arrow")
+      .attr("viewBox", "0 0 10 10")
+      .attr("refX", 5)
+      .attr("refY", 5)
+      .attr("markerWidth", 6)
+      .attr("markerHeight", 6)
+      .attr("orient", "auto")
+      .append("path")
+      .attr("d", "M 0 0 L 10 5 L 0 10 Z")
+      .attr("fill", "blue");
+
+    // Parameters
+    const L = 100;
+    const angleDeg = 80;
+    const angleRad = angleDeg * Math.PI / 180;
+    const R = 50 * 0.8;
+
+    // Compute endpoints for the angled line and circle center
+    const xLineEnd = cx + L * Math.cos(angleRad);
+    const yLineEnd = cy - L * Math.sin(angleRad);
+    const circleCenterX = cx + R * Math.cos(angleRad);
+    const circleCenterY = cy - R * Math.sin(angleRad);
+
+    const buttonAnimationTrigger = svg.append("g");
+
+    buttonAnimationTrigger
+      .attr('transform', `translate(${innerWidth - margin.right - 120},10)`)
+      .attr('padding', '0.625rem 1.25rem')
+      .attr('background-color', '#007BFF')
+      .attr('color', 'white')
+      .attr('border', 'none')
+      .attr('border-radius', '0.3125em')
+      .attr('cursor', 'pointer');
+
+    buttonAnimationTrigger.append("rect")
+      .attr("x", 10)
+      .attr("y", 10)
+      .attr("width", 120)
+      .attr("height", 40)
+      .attr("rx", 5)
+      .attr("fill", "#007BFF");
+    buttonAnimationTrigger.append("text")
+      .attr("x", 70)
+      .attr("y", 35)
+      .attr("font-size", 14)
+      .attr("fill", "white")
+      .attr("text-anchor", "middle")
+      .text("Zoom Out");
+
+
+
+    // Y axis
+    g.append("line")
+      .attr("x1", cx).attr("y1", innerHeight / 2)
+      .attr("x2", cx).attr("y2", innerHeight / 4)
+      .attr("stroke", "blue")
+      .attr("stroke-width", 1)
+      .attr("marker-end", "url(#arrow)");
+    // X axis
+    g.append("line")
+      .attr("x1", innerWidth / 2).attr("y1", cy)
+      .attr("x2", 3 * innerWidth / 4).attr("y2", cy)
+      .attr("stroke", "blue")
+      .attr("stroke-width", 1)
+      .attr("marker-end", "url(#arrow)");
+
+
+    // Tick marks and labels for the Y axis
+    for (let i = 0; i <= 100; i += 10) {
+      const tickY = cy - (i / 100) * (innerHeight / 4); // Scale for the Y axis
+      i === 100 ? null :
+        g.append("line")
+          .attr("x1", cx - 5)
+          .attr("x2", cx + 5)
+          .attr("y1", tickY)
+          .attr("y2", tickY)
+          .attr("stroke", "black");
+      g.append("text")
+        .attr("x", cx - 15)
+        .attr("y", tickY + 5)
+        .attr("font-size", "0.625rem")
+        .attr("text-anchor", "end")
+        .text(i === 100 ? '' : i);
+    }
+
+    // Tick marks and labels for the X axis
+    for (let i = 0; i <= 100; i += 10) {
+      const tickX = cx + (i / 100) * (innerWidth / 4); // Scale for the X axis
+      i === 100 ? null :
+        g.append("line")
+          .attr("x1", tickX)
+          .attr("x2", tickX)
+          .attr("y1", cy - 5)
+          .attr("y2", cy + 5)
+          .attr("stroke", "black");
+      g.append("text")
+        .attr("x", tickX)
+        .attr("y", cy + 15)
+        .attr("font-size", "0.625rem")
+        .attr("text-anchor", "middle")
+        .text(i === 100 ? '' : i);
+    }
+
+    // Axis labels
+    g.append("text")
+      .attr("x", 3 * innerWidth / 4 + 10)
+      .attr("y", cy + 5)
+      .attr("font-size", "0.75rem")
+      .attr("text-anchor", "start")
+      .attr("fill", "blue")
+      .text("R");
+
+    g.append("text")
+      .attr("x", cx - 15)
+      .attr("y", innerHeight / 4 - 10)
+      .attr("font-size", "0.75rem")
+      .attr("text-anchor", "middle")
+      .attr("fill", "blue")
+      .text("X");
+
+    // Symbolizes real line (same length as L) shown on first quadrant
+    g.append("line")
+      .attr("x1", 3 * cx / 2)
+      .attr("y1", cy / 2)
+      .attr("x2", (3 * cx / 2) + L)
+      .attr("y2", cy / 2)
+      .attr("stroke", "turquoise")
+      .attr("stroke-width", 4);
+
+    // Original blue group
+    const blueGroup = svg.append("g")
+      .attr("id", "blueGroup");
+
+    // Y axis
+    blueGroup.append("line")
+      .attr("x1", cx).attr("y1", innerHeight / 2)
+      .attr("x2", cx).attr("y2", innerHeight / 4)
+      .attr("stroke", "blue")
+      .attr("marker-end", "url(#arrow)");
+    // X axis
+    blueGroup.append("line")
+      .attr("x1", innerWidth / 2).attr("y1", cy)
+      .attr("x2", 3 * innerWidth / 4).attr("y2", cy)
+      .attr("stroke", "blue")
+      .attr("marker-end", "url(#arrow)");
+
+    // Line in impedance plane
+    blueGroup.append("line")
+      .attr("x1", cx).attr("y1", cy)
+      .attr("x2", xLineEnd).attr("y2", yLineEnd)
+      .attr("stroke", "blue")
+      .attr("stroke-width", 2);
+
+    blueGroup.append("text")
+      .attr('x', xLineEnd + 10) // Positioning the text
+      .attr('y', yLineEnd - 10)
+      .text('Zl')               // The text content
+      .attr('fill', 'blue');    // Text color      
+
+    // MHO characteristique
+    blueGroup.append("circle")
+      .attr("cx", circleCenterX)
+      .attr("cy", circleCenterY)
+      .attr("r", R)
+      .attr("fill", "none")
+      .attr("stroke", "blue");
+
+    // Clone the blueGroup to animate it
+    const clonedNode = blueGroup.node().cloneNode(true);
+    svg.node().appendChild(clonedNode);
+    const greenGroup = d3.select(clonedNode)
+      .attr("id", "greenGroup");
+
+    // Define final animation parameters
+    const finalTranslateX = 3 * cx / 2 - innerWidth / 2;
+
+    const finalTranslateY = -cy / 2;
+
+  // We'll define the position where the original group sits (lower-left),
+  // and the position to which we'll move the duplicated group (upper-right).
+  // Adjust as needed for your layout.
+  const originalX = 100, originalY = 400;
+  const finalX    = 400, finalY    = 200;
+
+  // This rotation ensures that a line originally at ~45° ends up horizontal.
+  const finalRotation = 45;  // degrees
+  const lineAngle = 80;
+  const lineLength = 60;
+  const circleAngle = 80;
+
+  // Define the shape (circle + 3 lines).
+  // You can adjust coordinates, radius, etc.
+  function drawShape(g) {
+    // Lines: horizontal, vertical, and diagonal
+    const lines = [
+      { x1: 0,  y1: 50,  x2: 50, y2: 50   }, // horizontal
+      { x1: 0,  y1: -10,  x2: 0,  y2: 50  }, // vertical
+      { x1: 0,  y1: 50,  x2: lineLength * Math.cos(lineAngle * Math.PI / 180), y2: 50 - lineLength * Math.sin(lineAngle * Math.PI / 180) }  // diagonal
+    ];
+
+    // Add lines
+    g.selectAll("line")
+      .data(lines)
+      .enter()
+      .append("line")
+      .attr("x1", d => d.x1)
+      .attr("y1", d => d.y1)
+      .attr("x2", d => d.x2)
+      .attr("y2", d => d.y2)
+      .attr("stroke", "black")
+      .attr("stroke-width", 2);
+
+    // Add circle
+    g.append("circle")
+      .attr("cx", 25 * Math.cos(circleAngle * Math.PI / 180))
+      .attr("cy", 50 - 25 * Math.sin(circleAngle * Math.PI / 180))
+      .attr("r", 25)
+      .attr("fill", "none")
+      .attr("stroke", "black")
+      .attr("stroke-width", 2);
+  }
+
+  // 1) Append the original group
+  const originalGroup = svg.append("g")
+    .attr("id", "original")
+    .attr("transform", `translate(${originalX}, ${originalY})`);
+  
+  // Draw the shape in the original group
+  drawShape(originalGroup);
+
+  // 2) Clone the original group to create a second one
+  //    (We must clone the DOM node and re-append it as a sibling).
+  const cloneNode = originalGroup.node().cloneNode(true);
+  svg.node().appendChild(cloneNode);
+
+  // Convert the cloned DOM node into a D3 selection
+  const copyGroup = d3.select(cloneNode)
+    .attr("id", "copy")
+    // Place the copy in the same starting position
+    .attr("transform", `translate(${originalX}, ${originalY})`);
+
+  // 3) Animate the copy to its new position + rotation
+  copyGroup.transition()
+    .duration(2000)
+    .attr("transform", `translate(${finalX}, ${finalY}) rotate(${lineAngle})`);
+
+    d3.xml("power-housing-with-power-lines-svgrepo-comPlain - Cópia.svg")
+      .then(function (data) {
+
+        const importedGroup = d3.select(data).select("g#grouped-elements").attr('opacity', 0).attr('transform', `translate(${innerWidth / 2},${50}) scale(0)`);
+        importedGroup.transition()
+          .duration(3000)
+          .style("opacity", 1)
+          .style("transform", "scale(1)")
+          .attr("transform", `translate(${100},${-50})`);
+
+
+        const targetSvg = d3.select("#animationArea"); // Select your existing SVG
+
+        targetSvg.node().appendChild(importedGroup.node());
+        targetSvg.attr('transform', `translate(${margin.left},${margin.top})`);
+        const targetG = targetSvg.select('g#grouped-elements');
+        // Select the element and get the transform attribute
+        const transformValue = d3.select("#overHeadLine").style("transform");
+
+        // Extract the e and f values from the matrix
+        const [e, f] = transformValue.match(/matrix\(([^)]+)\)/)[1] // Get values inside parentheses
+          .split(",") // Split the values into an array
+          .slice(4, 6) // Extract the 5th (e) and 6th (f) values
+          .map(Number); // Convert them to numbers
+
+        console.log("Horizontal translation (e):", e);
+        console.log("Vertical translation (f):", f);
+
+
+        buttonAnimationTrigger.on("click", () => {
+          const t = d3.transition()
+            .duration(3000);
+
+          const overHeadLine = d3.select('#g246');
+          const SLD = d3.select('#SLD');
+
+          // Apply the first transition for translation
+          overHeadLine.transition(t)
+            .attr("transform", `translate(${- e}, ${- f + 150})`);
+
+          SLD.transition()
+            .duration(3000)
+            .style("opacity", 1);
+          // Apply the second transition for opacity with a delay
+          overHeadLine.transition()
+            .delay(3000) // Start after t1 completes
+            .duration(3000) // Adjust duration for fading out
+            .style('opacity', 0);
+
+
+        });
+      });
+
+    d3.select('#animationArea').on('click', () => {
+
+      greenGroup.transition()
+        .duration(3000)
+        .attr("transform", `translate(${finalTranslateX},${finalTranslateY}) rotate(${angleDeg},${cx},${cy})`)
+        .on("end", function () {
+          d3.select(this).selectAll("line,circle")
+            .attr("stroke", "green");
+        });
+    });
+
+  </script>
+</body>
+
+</html>
